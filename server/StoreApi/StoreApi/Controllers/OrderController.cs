@@ -39,7 +39,7 @@ namespace StoreApi.Controllers
             return Ok(orders);
         }
         // קבלת כל ההזמנות במערכת
-        [Authorize(Roles = "2")]
+        [Authorize(Roles = "Manager")]
         [HttpGet("all")]
         public async Task<IActionResult> GetAllOrders()
         {

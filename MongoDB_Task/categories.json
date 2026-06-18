@@ -1,0 +1,8 @@
+[
+  { "Id": 1, "Name": "Electronics",       "Description": "Electronic devices and gadgets" },
+  { "Id": 2, "Name": "Toys & Games",      "Description": "Toys and games for children of all ages" },
+  { "Id": 3, "Name": "Home & Kitchen",    "Description": "Products for home improvement and kitchen use" },
+  { "Id": 4, "Name": "Sports & Outdoors", "Description": "Sports equipment and outdoor activity gear" },
+  { "Id": 5, "Name": "Books & Education", "Description": "Books, guides, and educational materials" },
+  { "Id": 6, "Name": "Fashion & Apparel", "Description": "Clothing, bags, and accessories" }
+]

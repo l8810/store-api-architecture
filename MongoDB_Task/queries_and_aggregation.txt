@@ -1,0 +1,135 @@
+============================================================
+  MONGODB COMPASS — QUERIES & AGGREGATION CHEAT SHEET
+  Collection: gifts | donors | orders | categories
+============================================================
+
+------------------------------------------------------------
+  PART 1 — 5 FILTER QUERIES (paste into the Filter bar)
+------------------------------------------------------------
+
+-- Collection: gifts --
+
+QUERY 1: Find all gifts where Price is greater than 200
+-----------------------------------------------------------
+{ "Price": { "$gt": 200 } }
+
+Expected results: Wireless Headphones Pro (350), LEGO Set (280),
+                  Espresso Machine (480), Running Shoes (310),
+                  Leather Handbag (390), Smart Speaker (200 — excluded, not >200)
+
+
+QUERY 2: Find gifts that belong to Electronics OR Toys & Games (CategoryId in [1, 2])
+-----------------------------------------------------------
+{ "CategoryId": { "$in": [1, 2] } }
+
+Expected results: all 6 gifts with CategoryId 1 or 2
+(Headphones, Speaker, Laptop Stand, LEGO, RC Car, Board Game)
+
+
+QUERY 3: Find gifts with Price between 100 and 300 (inclusive)
+-----------------------------------------------------------
+{ "Price": { "$gte": 100, "$lte": 300 } }
+
+Expected results: Smart Speaker (200), Laptop Stand (150), LEGO Set (280),
+                  RC Car (180), Board Game (120), Pan Set (220),
+                  Running Shoes (310 — excluded), Encyclopedia (140),
+                  Handbag (390 — excluded), Scarf (175), Sunglasses (130)
+
+
+-- Collection: donors --
+
+QUERY 4: Find all donors located in Tel Aviv (exact city match)
+-----------------------------------------------------------
+{ "City": "Tel Aviv" }
+
+Expected results: Tech Israel Ltd, Fashion Forward
+
+
+-- Collection: orders --
+
+QUERY 5: Find all orders with TotalAmount greater than 500
+-----------------------------------------------------------
+{ "TotalAmount": { "$gt": 500 } }
+
+Expected results: Order 1 (590), Order 2 (570), Order 4 (565),
+                  Order 5 (510), Order 6 (650)
+
+
+------------------------------------------------------------
+  PART 2 — AGGREGATION PIPELINE (paste into Aggregations tab)
+------------------------------------------------------------
+
+-- Collection: gifts --
+-- Goal: For each category, compute total revenue and average price,
+         then JOIN with categories collection to get the category name. --
+
+[
+  {
+    "$match": {
+      "Price": { "$gt": 100 }
+    }
+  },
+  {
+    "$group": {
+      "_id": "$CategoryId",
+      "TotalRevenue": { "$sum": "$Price" },
+      "AveragePrice": { "$avg": "$Price" },
+      "GiftCount":    { "$sum": 1 }
+    }
+  },
+  {
+    "$lookup": {
+      "from":         "categories",
+      "localField":   "_id",
+      "foreignField": "Id",
+      "as":           "CategoryInfo"
+    }
+  },
+  {
+    "$unwind": "$CategoryInfo"
+  },
+  {
+    "$project": {
+      "_id":          0,
+      "CategoryId":   "$_id",
+      "CategoryName": "$CategoryInfo.Name",
+      "GiftCount":    1,
+      "TotalRevenue": 1,
+      "AveragePrice": { "$round": ["$AveragePrice", 2] }
+    }
+  },
+  {
+    "$sort": { "TotalRevenue": -1 }
+  }
+]
+
+-- EXPECTED OUTPUT (approximate) --
+------------------------------------------------------------------
+| CategoryName       | GiftCount | TotalRevenue | AveragePrice  |
+------------------------------------------------------------------
+| Fashion & Apparel  |     3     |     695      |    231.67     |
+| Electronics        |     3     |     700      |    233.33     |
+| Home & Kitchen     |     2     |     700      |    350.00     |
+| Toys & Games       |     3     |     580      |    193.33     |
+| Sports & Outdoors  |     2     |     400      |    200.00     |
+| Books & Education  |     1     |     140      |    140.00     |
+------------------------------------------------------------------
+(Note: gifts with Price <= 100 are excluded by $match — e.g., Yoga Mat 90 & JS Book 65)
+
+------------------------------------------------------------
+  HOW TO USE IN MONGODB COMPASS
+------------------------------------------------------------
+Filter Queries:
+  1. Open MongoDB Compass → connect to your database
+  2. Select the correct collection (gifts / donors / orders)
+  3. Paste the query JSON into the "Filter" input bar at the top
+  4. Click "Find" (or press Enter)
+
+Aggregation Pipeline:
+  1. Select the "gifts" collection
+  2. Click the "Aggregations" tab (next to "Documents")
+  3. Click "Add Stage" for each stage in the pipeline above
+     OR use the "Export Pipeline" text view to paste the full array
+  4. The stages will execute top-to-bottom: $match → $group → $lookup → $unwind → $project → $sort
+
+============================================================

@@ -44,7 +44,7 @@ namespace StoreApi.Controllers
         }
 
         //יצירת קטגוריה
-        [Authorize(Roles = "2")]
+        [Authorize(Roles = "Manager")]
         [HttpPost]
         public async Task<IActionResult> CreateCategory([FromBody] CreateCategoryDto createCategoryDto)
         {
@@ -57,7 +57,7 @@ namespace StoreApi.Controllers
             return CreatedAtAction(nameof(GetCategoryById), new { id = createdCategory.Id }, createdCategory);
         }
         //עדכון קטגוריה
-        [Authorize(Roles = "2")]
+        [Authorize(Roles = "Manager")]
         [HttpPut("{id}")]
         public async Task<IActionResult> UpdateCategory(int id, [FromBody] UpdateCategoryDto updateCategoryDto)
         {
@@ -73,7 +73,7 @@ namespace StoreApi.Controllers
             return Ok(updatedCategory);
         }
         //מחיקת קטגוריה
-        [Authorize(Roles = "2")]
+        [Authorize(Roles = "Manager")]
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteCategory(int id)
         {

@@ -15,7 +15,7 @@ namespace StoreApi.Controllers
             _environment = environment;
         }
 
-        [Authorize(Roles = "2")]
+        [Authorize(Roles = "Manager")]
         [HttpPost("upload")]
         public async Task<IActionResult> UploadImage(IFormFile file)
         {

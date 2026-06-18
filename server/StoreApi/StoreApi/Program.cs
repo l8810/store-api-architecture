@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
@@ -7,6 +8,7 @@ using StoreApi.Models;
 using StoreApi.Repositories;
 using StoreApi.Services;
 using System.Text;
+using System.Threading.RateLimiting;
 using Serilog;
 
 Log.Information("Starting Store API application");
@@ -46,6 +48,18 @@ builder.Services.AddAuthentication(options =>
 
     options.Events = new JwtBearerEvents
     {
+        // Extract the JWT from the HttpOnly cookie if no Authorization header is present.
+        // This runs before ASP.NET Core tries to validate — setting context.Token here
+        // is equivalent to sending "Authorization: Bearer <token>" in the header.
+        OnMessageReceived = context =>
+        {
+            var cookieToken = context.Request.Cookies["jwt_token"];
+            if (!string.IsNullOrEmpty(cookieToken))
+            {
+                context.Token = cookieToken;
+            }
+            return Task.CompletedTask;
+        },
         OnAuthenticationFailed = context =>
         {
             Log.Warning("JWT Authentication failed: {Error}", context.Exception.Message);
@@ -79,6 +93,32 @@ builder.Services.AddCors(options =>
 builder.Services.AddDbContext<StoreContextDB>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
+// Redis Distributed Cache
+builder.Services.AddStackExchangeRedisCache(options =>
+{
+    options.Configuration = builder.Configuration.GetConnectionString("Redis");
+    options.InstanceName = "StoreApi:";
+});
+
+// Rate Limiting — reads RequestLimit and TimeWindowMinutes from appsettings.json
+var rateLimitSection = builder.Configuration.GetSection("RateLimiting");
+var permitLimit   = rateLimitSection.GetValue<int>("RequestLimit", 100);
+var windowMinutes = rateLimitSection.GetValue<int>("TimeWindowMinutes", 1);
+
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+    options.AddSlidingWindowLimiter("CustomSlidingWindow", limiterOptions =>
+    {
+        limiterOptions.PermitLimit          = permitLimit;
+        limiterOptions.Window               = TimeSpan.FromMinutes(windowMinutes);
+        limiterOptions.SegmentsPerWindow    = 4;   // splits each minute into 4 x 15-second segments
+        limiterOptions.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
+        limiterOptions.QueueLimit           = 0;   // reject immediately, no queuing
+    });
+});
+
 // Dependency Injection
 builder.Services.AddScoped<ICategoryService, CategoryService>();
 builder.Services.AddScoped<ICategoryRepository, CategoryRepository>();
@@ -95,6 +135,9 @@ builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<IEmailService, EmailService>();
 builder.Services.AddScoped<IEmailRepository, EmailRepository>();
+
+builder.Services.AddSingleton<IKafkaProducerService, KafkaProducerService>();
+builder.Services.AddHostedService<KafkaConsumerHostedService>();
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
@@ -139,16 +182,18 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+app.UseRouting();
+
 app.UseCors("AllowAngular");
 
 app.UseStaticFiles();
 
-app.UseAuthentication();
+app.UseRateLimiter();
 
-app.UseStaticFiles();
+app.UseAuthentication();
 
 app.UseAuthorization();
 
-app.MapControllers();
+app.MapControllers().RequireRateLimiting("CustomSlidingWindow");
 
 app.Run();

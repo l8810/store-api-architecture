@@ -1,0 +1,66 @@
+[
+  {
+    "Id": 1,
+    "Name": "Tech Israel Ltd",
+    "Email": "contact@techisrael.co.il",
+    "Phone": "03-5551234",
+    "Address": "Rothschild Blvd 15, Tel Aviv",
+    "City": "Tel Aviv"
+  },
+  {
+    "Id": 2,
+    "Name": "KidZone Toys",
+    "Email": "info@kidzone.co.il",
+    "Phone": "02-6667890",
+    "Address": "Jaffa St 42, Jerusalem",
+    "City": "Jerusalem"
+  },
+  {
+    "Id": 3,
+    "Name": "HomeStyle Co.",
+    "Email": "hello@homestyle.co.il",
+    "Phone": "04-8889012",
+    "Address": "HaNassi Blvd 8, Haifa",
+    "City": "Haifa"
+  },
+  {
+    "Id": 4,
+    "Name": "SportLife Ltd",
+    "Email": "sport@sportlife.co.il",
+    "Phone": "03-9990011",
+    "Address": "Weizmann St 22, Rishon LeZion",
+    "City": "Rishon LeZion"
+  },
+  {
+    "Id": 5,
+    "Name": "Book Palace",
+    "Email": "books@bookpalace.co.il",
+    "Phone": "08-6221234",
+    "Address": "Ben Gurion Blvd 5, Be'er Sheva",
+    "City": "Be'er Sheva"
+  },
+  {
+    "Id": 6,
+    "Name": "Fashion Forward",
+    "Email": "style@fashionforward.co.il",
+    "Phone": "03-7774321",
+    "Address": "Dizengoff St 88, Tel Aviv",
+    "City": "Tel Aviv"
+  },
+  {
+    "Id": 7,
+    "Name": "Green Gardens",
+    "Email": "green@greengardens.co.il",
+    "Phone": "03-5558765",
+    "Address": "Jabotinsky St 33, Petah Tikva",
+    "City": "Petah Tikva"
+  },
+  {
+    "Id": 8,
+    "Name": "Smart Solutions",
+    "Email": "info@smartsolutions.co.il",
+    "Phone": "09-9542001",
+    "Address": "HaAtzmaut Rd 14, Herzliya",
+    "City": "Herzliya"
+  }
+]

@@ -40,7 +40,7 @@ namespace StoreApi.Controllers
         }
 
         //יצירת תורם
-        [Authorize(Roles = "2")]
+        [Authorize(Roles = "Manager")]
         [HttpPost]
         public async Task<IActionResult> CreateDonor([FromBody] CreateDonorDto createDonorDto)
         {
@@ -52,7 +52,7 @@ namespace StoreApi.Controllers
             return CreatedAtAction(nameof(GetDonorById), new { id = createdDonor.Id }, createdDonor);
         }
         //עדכון תורם
-        [Authorize(Roles = "2")]
+        [Authorize(Roles = "Manager")]
         //[HttpPut]
         [HttpPut("{id}")]
         public async Task<IActionResult> UpdateDonor(int id, [FromBody] UpdateDonorDto updateDonorDto)
@@ -69,7 +69,7 @@ namespace StoreApi.Controllers
             return Ok(updatedDonor);
         }
         //מחיקת תורם
-        [Authorize(Roles = "2")]
+        [Authorize(Roles = "Manager")]
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteDonor(int id)
         {

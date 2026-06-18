@@ -1,40 +1,96 @@
-﻿using StoreApi.DTOs;
+using Microsoft.Extensions.Caching.Distributed;
+using StoreApi.DTOs;
 using StoreApi.Models;
 using StoreApi.Repositories;
+using System.Text.Json;
 
 namespace StoreApi.Services
 {
-    /// <summary>
-    /// SERVICE LAYER - Business logic for gift management
-    /// This service coordinates between controllers and repositories
-    /// </summary>
     public class GiftService : IGiftService
     {
         private readonly IGiftRepository _repository;
         private readonly IEmailService _emailService;
         private readonly ILogger<GiftService> _logger;
+        private readonly IDistributedCache _cache;
+        private readonly IConfiguration _configuration;
 
-        public GiftService(IGiftRepository repository, IEmailService emailService, ILogger<GiftService> logger)
+        private const string AllGiftsCacheKey = "gifts:all";
+        private static string GiftByIdCacheKey(int id) => $"gift:{id}";
+
+        public GiftService(
+            IGiftRepository repository,
+            IEmailService emailService,
+            ILogger<GiftService> logger,
+            IDistributedCache cache,
+            IConfiguration configuration)
         {
             _repository = repository;
             _emailService = emailService;
             _logger = logger;
+            _cache = cache;
+            _configuration = configuration;
         }
+
+        // ── READ ──────────────────────────────────────────────────────────────
 
         public async Task<List<GiftDtoWithCategoryAndDonor>> GetAllGiftsAsync()
         {
+            var cached = await _cache.GetStringAsync(AllGiftsCacheKey);
+            if (cached != null)
+            {
+                _logger.LogInformation("Cache HIT — {Key}", AllGiftsCacheKey);
+                return JsonSerializer.Deserialize<List<GiftDtoWithCategoryAndDonor>>(cached)!;
+            }
+
             var gifts = await _repository.GetAllGiftsAsync();
-            _logger.LogInformation("Retrieved {Count} gifts", gifts.Count);
-            return gifts.Select(g => MapToDetailedDto(g)).ToList();
+            var result = gifts.Select(MapToDetailedDto).ToList();
+
+            var ttl = _configuration.GetValue<int>("CacheSettings:TtlSeconds");
+            await _cache.SetStringAsync(
+                AllGiftsCacheKey,
+                JsonSerializer.Serialize(result),
+                new DistributedCacheEntryOptions
+                {
+                    AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(ttl)
+                });
+
+            _logger.LogInformation("Cache MISS — {Key}. Fetched {Count} gifts from DB, cached for {Ttl}s",
+                AllGiftsCacheKey, result.Count, ttl);
+            return result;
         }
 
         public async Task<GiftDto?> GetGiftByIdAsync(int id)
         {
+            var cacheKey = GiftByIdCacheKey(id);
+            var cached = await _cache.GetStringAsync(cacheKey);
+            if (cached != null)
+            {
+                _logger.LogInformation("Cache HIT — {Key}", cacheKey);
+                return JsonSerializer.Deserialize<GiftDto>(cached);
+            }
+
             var gift = await _repository.GetGiftByIdAsync(id);
             if (gift == null)
+            {
                 _logger.LogWarning("Gift with ID {GiftId} not found", id);
-            return gift == null ? null : MapToDto(gift);
+                return null;
+            }
+
+            var result = MapToDto(gift);
+            var ttl = _configuration.GetValue<int>("CacheSettings:TtlSeconds");
+            await _cache.SetStringAsync(
+                cacheKey,
+                JsonSerializer.Serialize(result),
+                new DistributedCacheEntryOptions
+                {
+                    AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(ttl)
+                });
+
+            _logger.LogInformation("Cache MISS — {Key}. Fetched from DB, cached for {Ttl}s", cacheKey, ttl);
+            return result;
         }
+
+        // ── WRITE — with cache invalidation ───────────────────────────────────
 
         public async Task<GiftDtoWithCategoryAndDonor> CreateGiftAsync(CreateGiftDto dto)
         {
@@ -48,8 +104,11 @@ namespace StoreApi.Services
                 Picture = dto.Picture
             };
             var created = await _repository.CreateGiftAsync(gift);
-            _logger.LogInformation("Created gift with ID {GiftId}, Name '{GiftName}'", created.Id, created.Name);
             var detailed = await _repository.GetGiftByIdAsync(created.Id);
+
+            await _cache.RemoveAsync(AllGiftsCacheKey);
+            _logger.LogInformation("Created gift ID {GiftId} — cache INVALIDATED: {Key}", created.Id, AllGiftsCacheKey);
+
             return MapToDetailedDto(detailed!);
         }
 
@@ -70,7 +129,12 @@ namespace StoreApi.Services
                 _logger.LogWarning("Update failed — gift with ID {GiftId} not found", id);
                 return null;
             }
-            _logger.LogInformation("Updated gift with ID {GiftId}", id);
+
+            await _cache.RemoveAsync(AllGiftsCacheKey);
+            await _cache.RemoveAsync(GiftByIdCacheKey(id));
+            _logger.LogInformation("Updated gift ID {GiftId} — cache INVALIDATED: {Key1}, {Key2}",
+                id, AllGiftsCacheKey, GiftByIdCacheKey(id));
+
             return new CreateGiftDto
             {
                 Name = updated.Name,
@@ -88,11 +152,45 @@ namespace StoreApi.Services
         {
             var result = await _repository.DeleteGiftAsync(id);
             if (result)
-                _logger.LogInformation("Deleted gift with ID {GiftId}", id);
+            {
+                await _cache.RemoveAsync(AllGiftsCacheKey);
+                await _cache.RemoveAsync(GiftByIdCacheKey(id));
+                _logger.LogInformation("Deleted gift ID {GiftId} — cache INVALIDATED: {Key1}, {Key2}",
+                    id, AllGiftsCacheKey, GiftByIdCacheKey(id));
+            }
             else
+            {
                 _logger.LogWarning("Delete failed — gift with ID {GiftId} not found", id);
+            }
             return result;
         }
+
+        // ── LOTTERY — invalidates because WinnerId changes ────────────────────
+
+        public async Task<UserWinerDTO?> LotteryForGiftAsync(int id)
+        {
+            _logger.LogInformation("Starting lottery for gift ID {GiftId}", id);
+            var win = await _repository.LotteryForGiftAsync(id);
+
+            if (win == null)
+            {
+                _logger.LogWarning("Lottery for gift ID {GiftId} had no participants", id);
+                return null;
+            }
+
+            _logger.LogInformation("Lottery winner for gift ID {GiftId}: user ID {UserId} ({UserEmail})",
+                id, win.Id, win.Email);
+            await _emailService.SendWinnerNotificationAsync(id);
+
+            await _cache.RemoveAsync(AllGiftsCacheKey);
+            await _cache.RemoveAsync(GiftByIdCacheKey(id));
+            _logger.LogInformation("Lottery draw done — cache INVALIDATED: {Key1}, {Key2}",
+                AllGiftsCacheKey, GiftByIdCacheKey(id));
+
+            return new UserWinerDTO { Id = win.Id, Name = win.Name, Email = win.Email };
+        }
+
+        // ── Filtering / search — no caching (dynamic queries) ─────────────────
 
         public async Task<List<GiftDto>> GetGiftsByDonorNameAsync(string name) =>
             (await _repository.GetGiftsByDonorNameAsync(name)).Select(MapToDto).ToList();
@@ -112,22 +210,7 @@ namespace StoreApi.Services
         public async Task<List<GiftDto>> GetGiftsByPurchaseCountAsync(int count) =>
             (await _repository.GetGiftsByPurchaseCountAsync(count)).Select(MapToDto).ToList();
 
-        public async Task<UserWinerDTO?> LotteryForGiftAsync(int id)
-        {
-            _logger.LogInformation("Starting lottery for gift ID {GiftId}", id);
-            var win = await _repository.LotteryForGiftAsync(id);
-
-            if (win == null)
-            {
-                _logger.LogWarning("Lottery for gift ID {GiftId} had no participants", id);
-                return null;
-            }
-
-            _logger.LogInformation("Lottery winner for gift ID {GiftId}: user ID {UserId} ({UserEmail})", id, win.Id, win.Email);
-            await _emailService.SendWinnerNotificationAsync(id);
-
-            return new UserWinerDTO { Id = win.Id, Name = win.Name, Email = win.Email };
-        }
+        // ── Mappers ───────────────────────────────────────────────────────────
 
         private GiftDto MapToDto(Gift g) => new GiftDto
         {

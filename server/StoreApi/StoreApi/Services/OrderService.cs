@@ -1,4 +1,6 @@
 ﻿using System.Linq;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using StoreApi.DTOs;
 using StoreApi.Models;
 using StoreApi.Repositories;
@@ -8,11 +10,19 @@ namespace StoreApi.Services
     public class OrderService : IOrderService
     {
         private readonly IOrderRepository _repository;
+        private readonly IKafkaProducerService _kafkaProducer;
         private readonly ILogger<OrderService> _logger;
 
-        public OrderService(IOrderRepository repository, ILogger<OrderService> logger)
+        private static readonly JsonSerializerOptions _jsonOptions = new()
+        {
+            ReferenceHandler = ReferenceHandler.IgnoreCycles,
+            WriteIndented = false
+        };
+
+        public OrderService(IOrderRepository repository, IKafkaProducerService kafkaProducer, ILogger<OrderService> logger)
         {
             _repository = repository;
+            _kafkaProducer = kafkaProducer;
             _logger = logger;
         }
 
@@ -28,6 +38,10 @@ namespace StoreApi.Services
 
             var itemCount = order.listOrder?.Count ?? 0;
             _logger.LogInformation("Order {OrderId} created for user {UserId} with {ItemCount} item(s)", order.id, userId, itemCount);
+
+            var orderJson = JsonSerializer.Serialize(order, _jsonOptions);
+            await _kafkaProducer.PublishTransactionAsync(order.id.ToString(), orderJson);
+
             return true;
         }
 

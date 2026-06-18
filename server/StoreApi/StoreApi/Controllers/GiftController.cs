@@ -42,7 +42,7 @@ namespace StoreApi.Controllers
             return Ok(gift);
         }
 
-        [Authorize(Roles = "2")]
+        [Authorize(Roles = "Manager")]
         [HttpPost]
         public async Task<IActionResult> CreateGift([FromBody] CreateGiftDto createGiftDto)
         {
@@ -55,7 +55,7 @@ namespace StoreApi.Controllers
             return CreatedAtAction(nameof(GetGiftById), new { id = createdGift.Id }, createdGift);
         }
 
-        [Authorize(Roles = "2")]
+        [Authorize(Roles = "Manager")]
         [HttpPut("{id}")]
         public async Task<IActionResult> UpdateGift(int id, [FromBody] CreateGiftDto giftDto)
         {
@@ -73,7 +73,7 @@ namespace StoreApi.Controllers
             return Ok(updatedGift);
         }
 
-        [Authorize(Roles = "2")]
+        [Authorize(Roles = "Manager")]
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteGift(int id)
         {
@@ -142,7 +142,7 @@ namespace StoreApi.Controllers
             return Ok(gifts);
 
         }
-        [Authorize(Roles = "2")]
+        [Authorize(Roles = "Manager")]
         [HttpPost("{giftId}/lottery")]
         public async Task<IActionResult> LotteryForGift(int giftId)
         {

@@ -1,0 +1,173 @@
+[
+  {
+    "OrderId": 1,
+    "UserId": 3,
+    "UserName": "David Cohen",
+    "OrderDate": "2026-03-12T14:30:00Z",
+    "TotalAmount": 590,
+    "Items": [
+      {
+        "GiftId": 1,
+        "GiftName": "Wireless Headphones Pro",
+        "CategoryId": 1,
+        "CategoryName": "Electronics",
+        "Price": 350,
+        "Quantity": 1,
+        "SubTotal": 350
+      },
+      {
+        "GiftId": 6,
+        "GiftName": "Strategy Board Game Deluxe",
+        "CategoryId": 2,
+        "CategoryName": "Toys & Games",
+        "Price": 120,
+        "Quantity": 2,
+        "SubTotal": 240
+      }
+    ]
+  },
+  {
+    "OrderId": 2,
+    "UserId": 5,
+    "UserName": "Yael Levi",
+    "OrderDate": "2026-03-18T09:15:00Z",
+    "TotalAmount": 570,
+    "Items": [
+      {
+        "GiftId": 7,
+        "GiftName": "Automatic Espresso Machine",
+        "CategoryId": 3,
+        "CategoryName": "Home & Kitchen",
+        "Price": 480,
+        "Quantity": 1,
+        "SubTotal": 480
+      },
+      {
+        "GiftId": 9,
+        "GiftName": "Yoga Mat Premium",
+        "CategoryId": 4,
+        "CategoryName": "Sports & Outdoors",
+        "Price": 90,
+        "Quantity": 1,
+        "SubTotal": 90
+      }
+    ]
+  },
+  {
+    "OrderId": 3,
+    "UserId": 2,
+    "UserName": "Oren Ben-David",
+    "OrderDate": "2026-04-02T11:00:00Z",
+    "TotalAmount": 410,
+    "Items": [
+      {
+        "GiftId": 4,
+        "GiftName": "LEGO Architecture Set",
+        "CategoryId": 2,
+        "CategoryName": "Toys & Games",
+        "Price": 280,
+        "Quantity": 1,
+        "SubTotal": 280
+      },
+      {
+        "GiftId": 11,
+        "GiftName": "JavaScript Deep Dive",
+        "CategoryId": 5,
+        "CategoryName": "Books & Education",
+        "Price": 65,
+        "Quantity": 2,
+        "SubTotal": 130
+      }
+    ]
+  },
+  {
+    "OrderId": 4,
+    "UserId": 7,
+    "UserName": "Noa Shapiro",
+    "OrderDate": "2026-04-10T16:45:00Z",
+    "TotalAmount": 565,
+    "Items": [
+      {
+        "GiftId": 13,
+        "GiftName": "Genuine Leather Handbag",
+        "CategoryId": 6,
+        "CategoryName": "Fashion & Apparel",
+        "Price": 390,
+        "Quantity": 1,
+        "SubTotal": 390
+      },
+      {
+        "GiftId": 14,
+        "GiftName": "Silk Scarf Collection",
+        "CategoryId": 6,
+        "CategoryName": "Fashion & Apparel",
+        "Price": 175,
+        "Quantity": 1,
+        "SubTotal": 175
+      }
+    ]
+  },
+  {
+    "OrderId": 5,
+    "UserId": 3,
+    "UserName": "David Cohen",
+    "OrderDate": "2026-05-05T08:20:00Z",
+    "TotalAmount": 510,
+    "Items": [
+      {
+        "GiftId": 10,
+        "GiftName": "Marathon Running Shoes",
+        "CategoryId": 4,
+        "CategoryName": "Sports & Outdoors",
+        "Price": 310,
+        "Quantity": 1,
+        "SubTotal": 310
+      },
+      {
+        "GiftId": 2,
+        "GiftName": "Smart Speaker Mini",
+        "CategoryId": 1,
+        "CategoryName": "Electronics",
+        "Price": 200,
+        "Quantity": 1,
+        "SubTotal": 200
+      }
+    ]
+  },
+  {
+    "OrderId": 6,
+    "UserId": 9,
+    "UserName": "Tamar Mizrahi",
+    "OrderDate": "2026-05-20T13:00:00Z",
+    "TotalAmount": 650,
+    "Items": [
+      {
+        "GiftId": 8,
+        "GiftName": "Non-Stick Pan Set",
+        "CategoryId": 3,
+        "CategoryName": "Home & Kitchen",
+        "Price": 220,
+        "Quantity": 1,
+        "SubTotal": 220
+      },
+      {
+        "GiftId": 3,
+        "GiftName": "USB-C Laptop Stand",
+        "CategoryId": 1,
+        "CategoryName": "Electronics",
+        "Price": 150,
+        "Quantity": 2,
+        "SubTotal": 300
+      },
+      {
+        "GiftId": 15,
+        "GiftName": "Polarized Sport Sunglasses",
+        "CategoryId": 6,
+        "CategoryName": "Fashion & Apparel",
+        "Price": 130,
+        "Quantity": 1,
+        "SubTotal": 130
+      }
+    ]
+  }
+]
